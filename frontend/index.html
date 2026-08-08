@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vison — AI Core</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+            font-family: 'Orbitron', sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+        #name {
+            position: absolute;
+            bottom: 60px;
+            width: 100%;
+            text-align: center;
+            font-size: 44px;
+            font-weight: 900;
+            color: #ff3333;
+            text-shadow: 0 0 30px rgba(255, 0, 0, 0.6), 0 0 60px rgba(255, 0, 0, 0.3);
+            letter-spacing: 24px;
+            pointer-events: none;
+            text-transform: uppercase;
+            word-spacing: 16px;
+        }
+        #sub {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            text-align: center;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.3);
+            letter-spacing: 6px;
+            pointer-events: none;
+        }
+        #chat-container {
+            position: absolute;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 500px;
+            z-index: 10;
+            display: flex;
+            gap: 10px;
+            background: rgba(0,0,0,0.6);
+            padding: 12px 16px;
+            border-radius: 60px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        #chat-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+            font-family: 'Orbitron', sans-serif;
+        }
+        #chat-input::placeholder {
+            color: rgba(255,255,255,0.3);
+        }
+        #chat-send {
+            background: #ff3333;
+            border: none;
+            color: #fff;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        #chat-send:hover {
+            background: #ff5555;
+            transform: scale(1.02);
+        }
+        #response {
+            position: absolute;
+            bottom: 200px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            max-width: 80%;
+            text-align: center;
+            pointer-events: none;
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 1px;
+            text-shadow: 0 0 20px rgba(0,0,0,0.8);
+        }
+    </style>
+</head>
+<body>
+    <div id="name">V I S I O N</div>
+    <div id="sub">AI CORE</div>
+    <div id="response">💬 Ask me anything...</div>
+
+    <div id="chat-container">
+        <input id="chat-input" type="text" placeholder="Type a message..." />
+        <button id="chat-send">Send</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050510);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 6);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.body.appendChild(renderer.domElement);
+
+        const sphereGeo = new THREE.SphereGeometry(0.5, 64, 64);
+        const sphereMat = new THREE.MeshStandardMaterial({
+            color: 0xd4af37,
+            emissive: 0x553311,
+            emissiveIntensity: 0.15,
+            roughness: 0.5,
+            metalness: 0.2,
+        });
+        const core = new THREE.Mesh(sphereGeo, sphereMat);
+        core.position.set(0, 0, 0);
+        scene.add(core);
+
+        const particleCount = 2800;
+        const positions = new Float32Array(particleCount * 3);
+        const colors = new Float32Array(particleCount * 3);
+        const basePositions = new Float32Array(particleCount * 3);
+        const radius = 2.5;
+
+        for (let i = 0; i < particleCount; i++) {
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            const r = radius * (0.85 + Math.random() * 0.3);
+            const x = r * Math.sin(phi) * Math.cos(theta);
+            const y = r * Math.sin(phi) * Math.sin(theta);
+            const z = r * Math.cos(phi);
+            positions[i * 3] = x;
+            positions[i * 3 + 1] = y;
+            positions[i * 3 + 2] = z;
+            basePositions[i * 3] = x;
+            basePositions[i * 3 + 1] = y;
+            basePositions[i * 3 + 2] = z;
+            const brightness = 0.6 + Math.random() * 0.4;
+            colors[i * 3] = brightness;
+            colors[i * 3 + 1] = brightness * 0.75;
+            colors[i * 3 + 2] = brightness * 0.25;
+        }
+
+        const particleGeo = new THREE.BufferGeometry();
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, 'rgba(255,255,255,1)');
+        grad.addColorStop(0.3, 'rgba(255,255,255,0.8)');
+        grad.addColorStop(0.7, 'rgba(255,200,100,0.3)');
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 64, 64);
+        const particleTexture = new THREE.CanvasTexture(canvas);
+
+        const particleMat = new THREE.PointsMaterial({
+            size: 0.07,
+            map: particleTexture,
+            vertexColors: true,
+            blending: THREE.AdditiveBlending,
+            transparent: true,
+            depthWrite: false,
+            opacity: 0.85,
+        });
+        const particleSystem = new THREE.Points(particleGeo, particleMat);
+        scene.add(particleSystem);
+
+        const ambient = new THREE.AmbientLight(0x332211, 0.4);
+        scene.add(ambient);
+        const keyLight = new THREE.DirectionalLight(0xffeedd, 1.0);
+        keyLight.position.set(3, 4, 5);
+        scene.add(keyLight);
+        const fillLight = new THREE.DirectionalLight(0x4488ff, 0.2);
+        fillLight.position.set(-3, -1, -4);
+        scene.add(fillLight);
+        const rimLight = new THREE.DirectionalLight(0xffaa33, 0.4);
+        rimLight.position.set(-2, 3, -3);
+        scene.add(rimLight);
+        const pointLight = new THREE.PointLight(0xffaa33, 0.5, 8);
+        pointLight.position.set(1, 1, 3);
+        scene.add(pointLight);
+
+        function animate() {
+            requestAnimationFrame(animate);
+            core.rotation.y += 0.006;
+            core.rotation.x += 0.002;
+            particleSystem.rotation.y += 0.0015;
+            particleSystem.rotation.x += 0.0006;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const input = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('chat-send');
+        const responseEl = document.getElementById('response');
+
+        async function sendMessage() {
+            const msg = input.value.trim();
+            if (!msg) return;
+            responseEl.textContent = '🧠 Vison is thinking...';
+            input.value = '';
+
+            try {
+                const res = await fetch('/api/think', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg })
+                });
+                const data = await res.json();
+                responseEl.textContent = '💬 ' + data.reply;
+            } catch (e) {
+                responseEl.textContent = '❌ Error: ' + e.message;
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>
