@@ -7,14 +7,14 @@ from supabase import create_client
 app = Flask(__name__)
 
 # === SUPABASE ===
-SUPABASE_URL = os.environ.get("SUPABASE_URL")
-SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
+SUPABASE_URL = os.environ.get("https://hnqmoptokpedpczudaeb.supabase.co/rest/v1/")
+SUPABASE_KEY = os.environ.get("sb_publishable_AeeqpBL6y3X1Z5WGupXV7Q_6nBj-sHr")
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 # === NVIDIA API ===
 client = OpenAI(
     base_url="https://integrate.api.nvidia.com/v1",
-    api_key=os.environ.get("NVIDIA_API_KEY")
+    api_key=os.environ.get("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")
 )
 
 def get_conversation_history(limit=20):
