@@ -1,10 +1,16 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify,send_from_directory
 from openai import OpenAI
 import os
 import requests
 from supabase import create_client
 
 app = Flask(__name__)
+
+const res = await fetch('/api/think', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: msg })
+});
 
 # === SUPABASE ===
 SUPABASE_URL = os.environ.get("https://hnqmoptokpedpczudaeb.supabase.co/rest/v1/")
