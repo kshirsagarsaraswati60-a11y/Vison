@@ -18,14 +18,14 @@ def serve_static(path):
     return send_from_directory('../frontend', path)
 
 # === Supabase ===
-SUPABASE_URL = os.environ.get("https://hnqmoptokpedpczudaeb.supabase.co")
-SUPABASE_KEY = os.environ.get("sb_publishable_AeeqpBL6y3X1Z5WGupXV7Q_6nBj-sHr")
+SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 # === NVIDIA API ===
 client = OpenAI(
     base_url="https://integrate.api.nvidia.com/v1",
-    api_key=os.environ.get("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")
+    api_key=os.environ.get("NVIDIA_API_KEY")
 )
 
 @app.route("/api/health", methods=["GET"])
