@@ -95,12 +95,30 @@
             letter-spacing: 1px;
             text-shadow: 0 0 20px rgba(0,0,0,0.8);
         }
+        #download-status {
+            position: absolute;
+            bottom: 260px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #6fcf97;
+            font-size: 13px;
+            font-family: 'Orbitron', sans-serif;
+            text-align: center;
+            pointer-events: none;
+            text-shadow: 0 0 20px rgba(0,0,0,0.8);
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        #download-status.show {
+            opacity: 1;
+        }
     </style>
 </head>
 <body>
     <div id="name">V I S I O N</div>
     <div id="sub">AI CORE</div>
     <div id="response">💬 Ask me anything...</div>
+    <div id="download-status">✅ File downloaded!</div>
 
     <div id="chat-container">
         <input id="chat-input" type="text" placeholder="Type a message..." />
@@ -109,6 +127,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script>
+        // === Three.js Scene ===
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x050510);
 
@@ -121,6 +140,7 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         document.body.appendChild(renderer.domElement);
 
+        // Aspen Gold Core
         const sphereGeo = new THREE.SphereGeometry(0.5, 64, 64);
         const sphereMat = new THREE.MeshStandardMaterial({
             color: 0xd4af37,
@@ -133,6 +153,7 @@
         core.position.set(0, 0, 0);
         scene.add(core);
 
+        // Particles
         const particleCount = 2800;
         const positions = new Float32Array(particleCount * 3);
         const colors = new Float32Array(particleCount * 3);
@@ -162,6 +183,7 @@
         particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
+        // Create a round particle texture
         const canvas = document.createElement('canvas');
         canvas.width = 64;
         canvas.height = 64;
@@ -187,6 +209,7 @@
         const particleSystem = new THREE.Points(particleGeo, particleMat);
         scene.add(particleSystem);
 
+        // Lights
         const ambient = new THREE.AmbientLight(0x332211, 0.4);
         scene.add(ambient);
         const keyLight = new THREE.DirectionalLight(0xffeedd, 1.0);
@@ -202,6 +225,7 @@
         pointLight.position.set(1, 1, 3);
         scene.add(pointLight);
 
+        // Animation
         function animate() {
             requestAnimationFrame(animate);
             core.rotation.y += 0.006;
@@ -218,9 +242,23 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
+        // === Chat Logic ===
         const input = document.getElementById('chat-input');
         const sendBtn = document.getElementById('chat-send');
         const responseEl = document.getElementById('response');
+        const downloadStatus = document.getElementById('download-status');
+
+        function downloadFile(content, filename = 'vison_output.html') {
+            const blob = new Blob([content], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
 
         async function sendMessage() {
             const msg = input.value.trim();
@@ -236,6 +274,16 @@
                 });
                 const data = await res.json();
                 responseEl.textContent = '💬 ' + data.reply;
+
+                // Auto-download if HTML code is detected
+                if (data.reply.includes('<!DOCTYPE html>') || data.reply.includes('<html')) {
+                    downloadFile(data.reply, 'vison_site.html');
+                    downloadStatus.textContent = '✅ File downloaded! Check your Downloads folder.';
+                    downloadStatus.className = 'show';
+                    setTimeout(() => {
+                        downloadStatus.className = '';
+                    }, 5000);
+                }
             } catch (e) {
                 responseEl.textContent = '❌ Error: ' + e.message;
             }
