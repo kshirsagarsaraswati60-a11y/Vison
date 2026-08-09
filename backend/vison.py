@@ -18,7 +18,7 @@ def serve_static(path):
     return send_from_directory('../frontend', path)
 
 # === Supabase ===
-SUPABASE_URL = os.environ.get("https://hnqmoptokpedpczudaeb.supabase.co/rest/v1/")
+SUPABASE_URL = os.environ.get("https://hnqmoptokpedpczudaeb.supabase.co")
 SUPABASE_KEY = os.environ.get("sb_publishable_AeeqpBL6y3X1Z5WGupXV7Q_6nBj-sHr")
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
