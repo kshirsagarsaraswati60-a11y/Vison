@@ -1,20 +1,24 @@
-from flask import Flask, request, jsonify,send_from_directory
+from flask import Flask, request, jsonify, send_from_directory
 from openai import OpenAI
 import os
+import json
 import requests
 from supabase import create_client
 
 app = Flask(__name__)
 
-const res = await fetch('/api/think', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: msg })
-});
+# === Frontend Serving ===
+@app.route('/')
+def serve_frontend():
+    return send_from_directory('../frontend', 'index.html')
 
-# === SUPABASE ===
-SUPABASE_URL = os.environ.get("https://hnqmoptokpedpczudaeb.supabase.co/rest/v1/")
-SUPABASE_KEY = os.environ.get("sb_publishable_AeeqpBL6y3X1Z5WGupXV7Q_6nBj-sHr")
+@app.route('/<path:path>')
+def serve_static(path):
+    return send_from_directory('../frontend', path)
+
+# === Supabase ===
+SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 # === NVIDIA API ===
@@ -22,17 +26,6 @@ client = OpenAI(
     base_url="https://integrate.api.nvidia.com/v1",
     api_key=os.environ.get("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")
 )
-
-def get_conversation_history(limit=20):
-    response = supabase.table('messages') \
-        .select('*') \
-        .order('created_at', desc=True) \
-        .limit(limit) \
-        .execute()
-    return [{"role": msg["role"], "content": msg["content"]} for msg in reversed(response.data)]
-
-def save_message(role, content):
-    supabase.table('messages').insert({"role": role, "content": content}).execute()
 
 @app.route("/api/health", methods=["GET"])
 def health():
@@ -45,18 +38,19 @@ def think():
     if not user_message:
         return jsonify({"reply": "Say something, bro."})
 
-    save_message('user', user_message)
-    conversation_history = get_conversation_history()
+    supabase.table('messages').insert({"role": "user", "content": user_message}).execute()
+    response = supabase.table('messages').select('*').order('created_at', desc=True).limit(20).execute()
+    history = [{"role": msg["role"], "content": msg["content"]} for msg in reversed(response.data)]
 
     try:
-        response = client.chat.completions.create(
+        ai_response = client.chat.completions.create(
             model="nvidia/nemotron-3-ultra-550b-a55b",
-            messages=conversation_history,
+            messages=history,
             temperature=0.7,
             max_tokens=256
         )
-        reply = response.choices[0].message.content
-        save_message('assistant', reply)
+        reply = ai_response.choices[0].message.content
+        supabase.table('messages').insert({"role": "assistant", "content": reply}).execute()
         return jsonify({"reply": reply})
     except Exception as e:
         return jsonify({"reply": f"Vison is offline: {str(e)}"}), 500
